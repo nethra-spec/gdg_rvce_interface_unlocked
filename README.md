@@ -7,7 +7,12 @@ A retro-OS inspired student developer community web platform built for **GDG on 
 
 ---
 
-## ✨ Key Features & Interactive Architecture
+## ✨ Key Features & Interactive Architecture<img width="953" height="497" alt="Screenshot 2026-11-28 191216" src="https://github.com/user-attachments/assets/7e356f0e-d495-45ad-8f57-2b1df2097867" />
+<img width="712" height="446" alt="Screenshot 2026-11-28 191250" src="https://github.com/user-attachments/assets/927dcb3d-770e-436b-bb63-5c66de49652a" />
+<img width="953" height="488" alt="Screenshot 2026-11-28 191332" src="https://github.com/user-attachments/assets/9af701fc-4212-4540-bcd7-6b340cbb4e0d" />
+<img width="856" height="473" alt="Screenshot 2026-11-28 191358" src="https://github.com/user-attachments/assets/830cbebf-f0da-4480-b70e-0373ff66e491" />
+<img width="399" height="484" alt="Screenshot 2026-11-28 191428" src="https://github.com/user-attachments/assets/5b2c3d79-3aea-4a92-b23f-1f5118dd0c48" />
+
 
 - **Retro OS Design System:** Crisp 2px borders, tactile offset shadows, Google's 4-colour palette (`#4285F4`, `#EA4335`, `#FBBC04`, `#34A853`), dark/light theme toggle, and responsive layouts across Home (`/`), Events (`/events`), and Team (`/team`).
 - **Session Persona Quiz (`persona_setup.exe`):** Interactive 4-question developer archetype quiz (*Doodler*, *Wizard*, *Tinkerer*, *Alchemist*) generating a session-only demo student card with zero external tracking or database storage.
