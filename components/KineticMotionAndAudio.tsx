@@ -4,9 +4,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Volume2, VolumeX, Sparkles } from "lucide-react";
 
 /**
- * Original Web Audio API chiptune synth:
- * Heavy war-drum bass stomps + driving minor-pentatonic plucked-string motif
- * inspired by dramatic boss-entrance themes (100% original procedural synthesis, copyright-safe).
+ * Original Web Audio API chiptune synth + Real-Time Scroll-Driven Kinetic Choreography
+ * (Makes every section & card glide, tilt, spin icons, and draw 4-colour scroll bars like the Roadmap).
  */
 export function KineticMotionAndAudio() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -18,7 +17,7 @@ export function KineticMotionAndAudio() {
   const playStep = useCallback((ctx: AudioContext, step: number) => {
     const now = ctx.currentTime;
 
-    // 1. Heavy War-Drum / Bass Stomp on beats 0, 3, 4, 6 (16-step bar)
+    // 1. Heavy War-Drum / Bass Stomp
     const drumPattern = [1, 0, 0, 0.7, 1, 0, 0.85, 0, 1, 0, 0, 0.7, 1, 0, 0.9, 0.6];
     const drumVel = drumPattern[step % 16];
     if (drumVel > 0) {
@@ -38,7 +37,6 @@ export function KineticMotionAndAudio() {
     }
 
     // 2. Driving D-Minor Pentatonic Plucked-String / Erhu Lead Riff
-    // Frequencies (Hz): D4=293.66, F4=349.23, G4=392.00, A4=440.00, C5=523.25, D5=587.33
     const melody: (number | null)[] = [
       293.66, null, 293.66, 349.23,
       392.00, null, 440.00, 392.00,
@@ -61,8 +59,6 @@ export function KineticMotionAndAudio() {
       sub.type = "square";
       lead.frequency.setValueAtTime(freq, now);
       sub.frequency.setValueAtTime(freq * 0.5, now);
-
-      // Slight pitch slide for expressive string-bend bite
       lead.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.08);
 
       filter.type = "lowpass";
@@ -86,7 +82,9 @@ export function KineticMotionAndAudio() {
 
   const startSynth = useCallback(() => {
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!audioCtxRef.current) {
         audioCtxRef.current = new AudioCtx();
       }
@@ -96,7 +94,6 @@ export function KineticMotionAndAudio() {
       if (timerRef.current) window.clearInterval(timerRef.current);
 
       setIsPlaying(true);
-      // 132 BPM 16th-note pulse (~113ms per step)
       timerRef.current = window.setInterval(() => {
         if (audioCtxRef.current) {
           playStep(audioCtxRef.current, stepRef.current);
@@ -104,7 +101,7 @@ export function KineticMotionAndAudio() {
         }
       }, 115);
     } catch {
-      // Ignore if browser blocks audio context
+      // Ignore if blocked
     }
   }, [playStep]);
 
@@ -116,7 +113,6 @@ export function KineticMotionAndAudio() {
     setIsPlaying(false);
   }, []);
 
-  // Auto-start dramatic entrance theme on first user gesture (browser policy compliant)
   useEffect(() => {
     const unlockAudio = () => {
       if (!hasInteracted) {
@@ -133,24 +129,83 @@ export function KineticMotionAndAudio() {
     };
   }, [hasInteracted, startSynth]);
 
-  // Scroll-reveal observer for every section on the homepage
+  // REAL-TIME SCROLL-DRIVEN ENGINE (Same dramatic motion as Season Roadmap!)
   useEffect(() => {
-    const sections = document.querySelectorAll("#main section");
-    sections.forEach((sec) => sec.classList.add("kinetic-reveal"));
+    // Inject a 4-colour scroll progress bar under every section header
+    const headers = document.querySelectorAll("#main .sectionhead");
+    headers.forEach((h) => {
+      if (!h.querySelector(".scroll-ribbon-track")) {
+        const track = document.createElement("div");
+        track.className = "scroll-ribbon-track";
+        const fill = document.createElement("div");
+        fill.className = "scroll-ribbon-fill";
+        track.appendChild(fill);
+        h.appendChild(track);
+      }
+    });
 
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("kinetic-visible");
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
+    const updateScrollKinematics = () => {
+      const vh = window.innerHeight;
+      const scrollY = window.scrollY;
 
-    sections.forEach((sec) => obs.observe(sec));
-    return () => obs.disconnect();
+      // 1. Animate every section header icon + horizontal 4-colour progress ribbon
+      document.querySelectorAll<HTMLElement>("#main .sectionhead").forEach((head) => {
+        const rect = head.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, (vh * 0.88 - rect.top) / (vh * 0.55)));
+        const fill = head.querySelector<HTMLElement>(".scroll-ribbon-fill");
+        if (fill) fill.style.width = `${progress * 100}%`;
+
+        const icon = head.querySelector<SVGElement>("h2 svg");
+        if (icon) {
+          icon.style.transform = `rotate(${(1 - progress) * -140}deg) scale(${0.7 + progress * 0.35})`;
+        }
+      });
+
+      // 2. Make EVERY card across the entire page physically glide in from left/right,
+      //    rotate into place, and pop with spring physics just like the Roadmap!
+      const cards = document.querySelectorAll<HTMLElement>(
+        "#main .card, #main .board article, #main .board .card"
+      );
+
+      cards.forEach((card, idx) => {
+        // Skip cards inside the Season Roadmap itself (it already has its own timeline transform)
+        if (card.closest("[data-roadmap-timeline]")) return;
+
+        const rect = card.getBoundingClientRect();
+        // Progress goes 0 (below viewport) -> 1 (comfortably in view)
+        const raw = (vh * 0.94 - rect.top) / (vh * 0.45);
+        const p = Math.max(0, Math.min(1, raw));
+        // Smooth cubic ease-out
+        const eased = 1 - Math.pow(1 - p, 3);
+
+        const dir = idx % 2 === 0 ? -1 : 1; // Alternate sliding from left and right
+        const slideX = (1 - eased) * 44 * dir;
+        const slideY = (1 - eased) * 28;
+        const rot = (1 - eased) * 4.5 * dir;
+        const scale = 0.9 + eased * 0.1;
+
+        // Subtle continuous scroll-wave offset once entered so cards keep gliding as you scroll
+        const waveY = eased > 0.95 ? Math.sin(scrollY * 0.008 + idx * 1.1) * 5 : 0;
+
+        card.style.opacity = `${0.25 + eased * 0.75}`;
+        card.style.transform = `translate3d(${slideX}px, ${slideY + waveY}px, 0) rotate(${rot}deg) scale(${scale})`;
+
+        // Spin the icon inside each card in sync with scroll!
+        const cardIcon = card.querySelector<SVGElement>("svg");
+        if (cardIcon) {
+          cardIcon.style.transform = `rotate(${(1 - eased) * -90 + waveY * 2.5}deg) scale(${0.85 + eased * 0.2})`;
+        }
+      });
+    };
+
+    window.addEventListener("scroll", updateScrollKinematics, { passive: true });
+    window.addEventListener("resize", updateScrollKinematics, { passive: true });
+    updateScrollKinematics();
+
+    return () => {
+      window.removeEventListener("scroll", updateScrollKinematics);
+      window.removeEventListener("resize", updateScrollKinematics);
+    };
   }, []);
 
   const mono: React.CSSProperties = {
@@ -159,95 +214,101 @@ export function KineticMotionAndAudio() {
 
   return (
     <>
-      {/* GLOBAL CONTINUOUS MOTION STYLES FOR THE HOMEPAGE */}
       <style>{`
         /* 1. R-V-C-E Hero Letters Wave Bounce */
         @keyframes rvceLetterWave {
           0%, 100% { transform: translateY(0px) rotate(0deg); }
-          25% { transform: translateY(-7px) rotate(-3deg); }
+          25% { transform: translateY(-8px) rotate(-4deg); }
           50% { transform: translateY(0px) rotate(0deg); }
-          75% { transform: translateY(-3px) rotate(2deg); }
+          75% { transform: translateY(-4px) rotate(3deg); }
         }
         .hero h1 .letters em {
           display: inline-block;
-          animation: rvceLetterWave 2.6s ease-in-out infinite;
+          animation: rvceLetterWave 2.4s ease-in-out infinite;
         }
         .hero h1 .letters em:nth-child(1) { animation-delay: 0s; }
-        .hero h1 .letters em:nth-child(2) { animation-delay: 0.18s; }
-        .hero h1 .letters em:nth-child(3) { animation-delay: 0.36s; }
-        .hero h1 .letters em:nth-child(4) { animation-delay: 0.54s; }
+        .hero h1 .letters em:nth-child(2) { animation-delay: 0.16s; }
+        .hero h1 .letters em:nth-child(3) { animation-delay: 0.32s; }
+        .hero h1 .letters em:nth-child(4) { animation-delay: 0.48s; }
 
-        /* 2. Blinking Terminal Underscore & Eyebrow Pulse */
+        /* 2. Blinking Terminal Underscore */
         @keyframes cursorBlink {
           0%, 49% { opacity: 1; }
           50%, 100% { opacity: 0; }
         }
         .hero h1 .underscore {
-          animation: cursorBlink 0.9s steps(1) infinite;
+          animation: cursorBlink 0.85s steps(1) infinite;
         }
 
-        /* 3. Continuous Subtle Staggered Breathing on All Retro OS Cards */
-        @keyframes retroCardFloat {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-5px); }
+        /* 3. Smooth hardware-accelerated transitions for scroll-driven cards & icons */
+        #main .card,
+        #main .board article {
+          will-change: transform, opacity;
+          transition: box-shadow 0.25s ease;
         }
-        #main .card {
-          animation: retroCardFloat 4.4s ease-in-out infinite;
-          will-change: transform;
+        #main .card:hover,
+        #main .board article:hover {
+          box-shadow: 0 8px 0 currentColor !important;
         }
-        #main .card:nth-child(2n) { animation-delay: 0.7s; }
-        #main .card:nth-child(3n) { animation-delay: 1.4s; }
-        #main .card:nth-child(4n) { animation-delay: 2.1s; }
-        #main .card:hover {
-          animation-play-state: paused;
-          transform: translateY(-8px) scale(1.015) !important;
+        #main .sectionhead h2 svg,
+        #main .card svg {
+          transition: transform 0.12s ease-out;
+          transform-origin: center;
         }
 
-        /* 4. Status Bar 4-Colour Bits Sequential Pulse */
+        /* 4. 4-Colour Scroll-Drawn Ribbon Under Every Section Header */
+        #main .sectionhead {
+          position: relative;
+          padding-bottom: 0.65rem;
+          flex-wrap: wrap;
+        }
+        .scroll-ribbon-track {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 3px;
+          border-radius: 999px;
+          background: rgba(128, 128, 128, 0.2);
+          overflow: hidden;
+        }
+        .scroll-ribbon-fill {
+          height: 100%;
+          width: 0%;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #4285F4 0%, #EA4335 35%, #FBBC04 70%, #34A853 100%);
+          transition: width 0.1s ease-out;
+        }
+
+        /* 5. Status Bar 4-Colour Bits Sequential Bounce */
         @keyframes bitBounce {
           0%, 100% { transform: scaleY(1); }
-          50% { transform: scaleY(1.65); }
+          50% { transform: scaleY(1.75); }
         }
         .statusbar .colorbits b {
           display: inline-block;
-          animation: bitBounce 1.4s ease-in-out infinite;
+          animation: bitBounce 1.3s ease-in-out infinite;
         }
         .statusbar .colorbits b:nth-child(1) { animation-delay: 0s; }
-        .statusbar .colorbits b:nth-child(2) { animation-delay: 0.2s; }
-        .statusbar .colorbits b:nth-child(3) { animation-delay: 0.4s; }
-        .statusbar .colorbits b:nth-child(4) { animation-delay: 0.6s; }
-
-        /* 5. Smooth Scroll-In Choreography for Sections */
-        .kinetic-reveal {
-          opacity: 0;
-          transform: translateY(28px);
-          transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .kinetic-reveal.kinetic-visible {
-          opacity: 1;
-          transform: translateY(0px);
-        }
+        .statusbar .colorbits b:nth-child(2) { animation-delay: 0.18s; }
+        .statusbar .colorbits b:nth-child(3) { animation-delay: 0.36s; }
+        .statusbar .colorbits b:nth-child(4) { animation-delay: 0.54s; }
 
         /* 6. Floating Ambient Pixel Shapes */
         @keyframes orbitSpin {
-          0% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-18px) rotate(180deg); }
-          100% { transform: translateY(0px) rotate(360deg); }
+          0% { transform: translateY(0px) rotate(0deg) scale(1); }
+          50% { transform: translateY(-22px) rotate(180deg) scale(1.2); }
+          100% { transform: translateY(0px) rotate(360deg) scale(1); }
         }
         .ambient-orbit-shape {
-          animation: orbitSpin 9s linear infinite;
+          animation: orbitSpin 8s linear infinite;
         }
 
         @media (prefers-reduced-motion: reduce) {
           .hero h1 .letters em,
-          #main .card,
           .statusbar .colorbits b,
           .ambient-orbit-shape {
             animation: none !important;
-          }
-          .kinetic-reveal {
-            opacity: 1 !important;
-            transform: none !important;
           }
         }
       `}</style>
@@ -268,12 +329,12 @@ export function KineticMotionAndAudio() {
           style={{
             position: "absolute",
             top: "18%",
-            right: "3.5%",
-            width: "14px",
-            height: "14px",
-            border: "2px solid #FBBC04",
-            borderRadius: "3px",
-            opacity: 0.55,
+            right: "3.2%",
+            width: "15px",
+            height: "15px",
+            border: "2.5px solid #FBBC04",
+            borderRadius: "4px",
+            opacity: 0.65,
           }}
         />
         <div
@@ -281,13 +342,13 @@ export function KineticMotionAndAudio() {
           style={{
             position: "absolute",
             top: "44%",
-            left: "2.8%",
-            width: "12px",
-            height: "12px",
+            left: "2.5%",
+            width: "13px",
+            height: "13px",
             background: "#4285F4",
             borderRadius: "50%",
-            opacity: 0.45,
-            animationDuration: "7s",
+            opacity: 0.55,
+            animationDuration: "6.5s",
           }}
         />
         <div
@@ -295,12 +356,12 @@ export function KineticMotionAndAudio() {
           style={{
             position: "absolute",
             top: "72%",
-            right: "2.8%",
-            fontSize: "16px",
+            right: "2.5%",
+            fontSize: "18px",
             color: "#EA4335",
             fontWeight: 800,
-            opacity: 0.55,
-            animationDuration: "8s",
+            opacity: 0.65,
+            animationDuration: "7.5s",
           }}
         >
           ✦
