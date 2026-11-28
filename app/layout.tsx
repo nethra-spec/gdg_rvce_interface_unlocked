@@ -1,4 +1,5 @@
 import { ScrollParallaxBg } from "@/components/ScrollParallaxBg";
+import { RetroBootSplash } from "@/components/RetroBootSplash";
 import type { Metadata, Viewport } from "next";
 import Header from "@/components/header";
 import "./globals.css";
@@ -28,6 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <RetroBootSplash />
         <ScrollParallaxBg />
         <div style={{ position: "relative", zIndex: 1 }}>
           <a href="#main" className="skip">
