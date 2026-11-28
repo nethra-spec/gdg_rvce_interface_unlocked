@@ -1,5 +1,6 @@
 import { PixelDinoRunner } from "@/components/PixelDinoRunner";
 import { AnimatedRecapWindow } from "@/components/AnimatedRecapWindow";
+import { ScrollInteractiveSections } from "@/components/ScrollInteractiveSections";
 import Link from "next/link";
 import Image from "next/image";
 import Artwork from "@/components/artwork";
@@ -150,4 +151,96 @@ export default function Home() {
             <div key={item.file} className="card" style={retroWindow}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.5rem 1rem", borderBottom: "1.5px solid currentColor", background: "rgba(128,128,128,0.06)" }}>
                 <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                  <span style={{ width: 10, height: 10, borderRadius: "50%", background:
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: item.color, border: "1px solid #1a1a1a" }} />
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", border: "1px solid currentColor", opacity: 0.45 }} />
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", border: "1px solid currentColor", opacity: 0.45 }} />
+                </div>
+                <span style={{ ...mono, fontSize: "0.72rem", opacity: 0.7 }}>{item.file}</span>
+              </div>
+
+              <div style={{ padding: "1.35rem" }}>
+                <span style={{ ...mono, fontSize: "0.7rem", opacity: 0.68, display: "block", marginBottom: "0.45rem" }}>
+                  {item.tag}
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                  {item.icon}
+                  <h3 style={{ fontWeight: 600, fontSize: "1.2rem", letterSpacing: "-0.01em" }}>{item.title}</h3>
+                </div>
+                <p style={{ fontSize: "0.92rem", opacity: 0.8, lineHeight: 1.55 }}>{item.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. DEVELOPER VERTICALS (LEARN · BUILD · SHARE · REPEAT) */}
+      <section className="wrap" style={{ marginTop: "4rem" }}>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.9rem" }}>
+          <span style={{ ...mono, padding: "4px 14px", borderRadius: "999px", border: "1.5px solid #1a1a1a", background: "#DCE8FC", color: "#174EA6", fontWeight: 600, fontSize: "0.78rem" }}>Learn</span>
+          <span style={{ ...mono, padding: "4px 14px", borderRadius: "999px", border: "1.5px solid #1a1a1a", background: "#FADAD8", color: "#A50E0E", fontWeight: 600, fontSize: "0.78rem" }}>Build</span>
+          <span style={{ ...mono, padding: "4px 14px", borderRadius: "999px", border: "1.5px solid #1a1a1a", background: "#FEF0C3", color: "#8D5B00", fontWeight: 600, fontSize: "0.78rem" }}>Share</span>
+          <span style={{ ...mono, padding: "4px 14px", borderRadius: "999px", border: "1.5px solid #1a1a1a", background: "#D4F1DC", color: "#0D652D", fontWeight: 600, fontSize: "0.78rem" }}>Repeat</span>
+        </div>
+        <div className="sectionhead">
+          <h2>Developer Verticals</h2>
+          <span className="filetag">/tracks/4-pillars</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginTop: "1.25rem" }}>
+          {[
+            { num: "TRACK 01 · WEB & CLOUD", color: "#4285F4", title: "Web & Cloud", desc: "Full-stack engineering, Next.js, and scalable cloud architecture." },
+            { num: "TRACK 02 · AI & ML", color: "#EA4335", title: "AI & Machine Learning", desc: "Applied computer vision, LLMs, and hands-on model workshops." },
+            { num: "TRACK 03 · MOBILE", color: "#FBBC04", title: "Android & Flutter", desc: "Cross-platform mobile apps built from zero to Play Store." },
+            { num: "TRACK 04 · OPEN SOURCE", color: "#34A853", title: "UI/UX & Open Source", desc: "Design systems, accessibility, and community open-source sprints." },
+          ].map((track) => (
+            <div key={track.num} className="card" style={{ ...retroWindow, padding: "1.35rem" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.55rem" }}>
+                <span style={{ ...mono, fontSize: "0.7rem", opacity: 0.7 }}>{track.num}</span>
+                <span style={{ width: 11, height: 11, borderRadius: "3px", background: track.color, border: "1.5px solid #1a1a1a" }} />
+              </div>
+              <h3 style={{ fontWeight: 600, fontSize: "1.18rem", letterSpacing: "-0.01em", marginBottom: "0.4rem" }}>{track.title}</h3>
+              <p style={{ fontSize: "0.9rem", opacity: 0.8, lineHeight: 1.5 }}>{track.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. INTERACTIVE ANIMATED FEATURED RECAP */}
+      <AnimatedRecapWindow />
+
+      {/* 6. STATISTICS, SCROLL-DRAWN TIMELINE, FLYING SCROLL ICONS & QUICK FAQ */}
+      <ScrollInteractiveSections />
+
+      {/* 7. RULE-COMPLIANT FOOTER & CREDITS */}
+      <footer style={{ marginTop: "4.5rem", borderTop: "2px solid currentColor", padding: "2.5rem 0" }}>
+        <div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "2rem" }}>
+          <div>
+            <h3 style={{ fontWeight: 600, fontSize: "1.05rem", marginBottom: "0.5rem" }}>GDG on Campus &bull; RVCE</h3>
+            <p style={{ fontSize: "0.86rem", opacity: 0.8, lineHeight: 1.6 }}>
+              Student developer chapter at RV College of Engineering, Bengaluru. Independent community group; not an official Google product.
+            </p>
+          </div>
+
+          <div>
+            <h4 style={{ ...mono, fontWeight: 600, fontSize: "0.76rem", textTransform: "uppercase", marginBottom: "0.6rem" }}>
+              /navigation
+            </h4>
+            <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: "0.4rem", fontSize: "0.9rem" }}>
+              <li><Link href="/">Home</Link></li>
+              <li><Link href="/events">Events</Link></li>
+              <li><Link href="/team">Team</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 style={{ ...mono, fontWeight: 600, fontSize: "0.76rem", textTransform: "uppercase", marginBottom: "0.6rem" }}>
+              /credits &amp; compliance
+            </h4>
+            <p style={{ fontSize: "0.82rem", opacity: 0.78, lineHeight: 1.55 }}>
+              Built with Next.js &amp; Tailwind CSS. Icons by Lucide React; fonts via Google Fonts. All events, handles, and member profiles shown are sample mock data.
+            </p>
+          </div>
+        </div>
+      </footer>
+    </main>
+  );
+}
