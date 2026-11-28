@@ -61,7 +61,7 @@ export function InteractiveComputerStage() {
 
   const handleClick = (e: React.MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    spawnBurst(e.clientX, e.clientY, rect, 12);
+    spawnBurst(e.clientX, e.clientY, rect, 10);
   };
 
   const handleMouseLeave = () => {
@@ -75,10 +75,9 @@ export function InteractiveComputerStage() {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={handleClick}
-      title="Hover or click to spark!"
       style={{
         position: "relative",
-        cursor: "pointer",
+        cursor: "default",
         userSelect: "none",
         perspective: "900px",
       }}
@@ -175,7 +174,7 @@ export function InteractiveComputerStage() {
         </span>
       ))}
 
-      {/* 3D Tilting + Gently Floating Computer */}
+      {/* Original Pixel-Art Computer Image with 3D Tilt + Gentle Float */}
       <div
         className="computer-float-wrap"
         style={{
