@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Volume2, VolumeX, Sparkles } from "lucide-react";
 
-/**
- * Original Web Audio API chiptune synth + Real-Time Scroll-Driven Kinetic Choreography
- * (Makes every section & card glide, tilt, spin icons, and draw 4-colour scroll bars like the Roadmap).
- */
 export function KineticMotionAndAudio() {
+  const pathname = usePathname();
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -17,7 +15,6 @@ export function KineticMotionAndAudio() {
   const playStep = useCallback((ctx: AudioContext, step: number) => {
     const now = ctx.currentTime;
 
-    // 1. Heavy War-Drum / Bass Stomp
     const drumPattern = [1, 0, 0, 0.7, 1, 0, 0.85, 0, 1, 0, 0, 0.7, 1, 0, 0.9, 0.6];
     const drumVel = drumPattern[step % 16];
     if (drumVel > 0) {
@@ -36,7 +33,6 @@ export function KineticMotionAndAudio() {
       osc.stop(now + 0.26);
     }
 
-    // 2. Driving D-Minor Pentatonic Plucked-String / Erhu Lead Riff
     const melody: (number | null)[] = [
       293.66, null, 293.66, 349.23,
       392.00, null, 440.00, 392.00,
@@ -129,27 +125,29 @@ export function KineticMotionAndAudio() {
     };
   }, [hasInteracted, startSynth]);
 
-  // REAL-TIME SCROLL-DRIVEN ENGINE (Same dramatic motion as Season Roadmap!)
+  // REAL-TIME SCROLL-DRIVEN ENGINE ACROSS ALL PAGES (/, /events, /team)
   useEffect(() => {
-    // Inject a 4-colour scroll progress bar under every section header
-    const headers = document.querySelectorAll("#main .sectionhead");
-    headers.forEach((h) => {
-      if (!h.querySelector(".scroll-ribbon-track")) {
-        const track = document.createElement("div");
-        track.className = "scroll-ribbon-track";
-        const fill = document.createElement("div");
-        fill.className = "scroll-ribbon-fill";
-        track.appendChild(fill);
-        h.appendChild(track);
-      }
-    });
+    const injectRibbons = () => {
+      document.querySelectorAll("main .sectionhead").forEach((h) => {
+        if (!h.querySelector(".scroll-ribbon-track")) {
+          const track = document.createElement("div");
+          track.className = "scroll-ribbon-track";
+          const fill = document.createElement("div");
+          fill.className = "scroll-ribbon-fill";
+          track.appendChild(fill);
+          h.appendChild(track);
+        }
+      });
+    };
+
+    injectRibbons();
 
     const updateScrollKinematics = () => {
       const vh = window.innerHeight;
       const scrollY = window.scrollY;
 
       // 1. Animate every section header icon + horizontal 4-colour progress ribbon
-      document.querySelectorAll<HTMLElement>("#main .sectionhead").forEach((head) => {
+      document.querySelectorAll<HTMLElement>("main .sectionhead").forEach((head) => {
         const rect = head.getBoundingClientRect();
         const progress = Math.max(0, Math.min(1, (vh * 0.88 - rect.top) / (vh * 0.55)));
         const fill = head.querySelector<HTMLElement>(".scroll-ribbon-fill");
@@ -161,36 +159,33 @@ export function KineticMotionAndAudio() {
         }
       });
 
-      // 2. Make EVERY card across the entire page physically glide in from left/right,
-      //    rotate into place, and pop with spring physics just like the Roadmap!
+      // 2. Animate EVERY card, event tile, and team member card across ALL pages
       const cards = document.querySelectorAll<HTMLElement>(
-        "#main .card, #main .board article, #main .board .card"
+        "main .card, main article, main [class*='card'], main [class*='member'], main [class*='event']"
       );
 
       cards.forEach((card, idx) => {
-        // Skip cards inside the Season Roadmap itself (it already has its own timeline transform)
         if (card.closest("[data-roadmap-timeline]")) return;
+        // Avoid double-transforming nested card wrappers
+        if (card.parentElement?.closest("main .card, main article")) return;
 
         const rect = card.getBoundingClientRect();
-        // Progress goes 0 (below viewport) -> 1 (comfortably in view)
+        if (rect.height < 40) return;
+
         const raw = (vh * 0.94 - rect.top) / (vh * 0.45);
         const p = Math.max(0, Math.min(1, raw));
-        // Smooth cubic ease-out
         const eased = 1 - Math.pow(1 - p, 3);
 
-        const dir = idx % 2 === 0 ? -1 : 1; // Alternate sliding from left and right
-        const slideX = (1 - eased) * 44 * dir;
-        const slideY = (1 - eased) * 28;
-        const rot = (1 - eased) * 4.5 * dir;
-        const scale = 0.9 + eased * 0.1;
-
-        // Subtle continuous scroll-wave offset once entered so cards keep gliding as you scroll
-        const waveY = eased > 0.95 ? Math.sin(scrollY * 0.008 + idx * 1.1) * 5 : 0;
+        const dir = idx % 2 === 0 ? -1 : 1;
+        const slideX = (1 - eased) * 42 * dir;
+        const slideY = (1 - eased) * 26;
+        const rot = (1 - eased) * 4 * dir;
+        const scale = 0.91 + eased * 0.09;
+        const waveY = eased > 0.95 ? Math.sin(scrollY * 0.008 + idx * 1.1) * 4.5 : 0;
 
         card.style.opacity = `${0.25 + eased * 0.75}`;
         card.style.transform = `translate3d(${slideX}px, ${slideY + waveY}px, 0) rotate(${rot}deg) scale(${scale})`;
 
-        // Spin the icon inside each card in sync with scroll!
         const cardIcon = card.querySelector<SVGElement>("svg");
         if (cardIcon) {
           cardIcon.style.transform = `rotate(${(1 - eased) * -90 + waveY * 2.5}deg) scale(${0.85 + eased * 0.2})`;
@@ -198,15 +193,22 @@ export function KineticMotionAndAudio() {
       });
     };
 
+    const rafId = requestAnimationFrame(updateScrollKinematics);
+    const timeoutId = window.setTimeout(() => {
+      injectRibbons();
+      updateScrollKinematics();
+    }, 150);
+
     window.addEventListener("scroll", updateScrollKinematics, { passive: true });
     window.addEventListener("resize", updateScrollKinematics, { passive: true });
-    updateScrollKinematics();
 
     return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(timeoutId);
       window.removeEventListener("scroll", updateScrollKinematics);
       window.removeEventListener("resize", updateScrollKinematics);
     };
-  }, []);
+  }, [pathname]);
 
   const mono: React.CSSProperties = {
     fontFamily: "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
@@ -215,7 +217,6 @@ export function KineticMotionAndAudio() {
   return (
     <>
       <style>{`
-        /* 1. R-V-C-E Hero Letters Wave Bounce */
         @keyframes rvceLetterWave {
           0%, 100% { transform: translateY(0px) rotate(0deg); }
           25% { transform: translateY(-8px) rotate(-4deg); }
@@ -231,7 +232,6 @@ export function KineticMotionAndAudio() {
         .hero h1 .letters em:nth-child(3) { animation-delay: 0.32s; }
         .hero h1 .letters em:nth-child(4) { animation-delay: 0.48s; }
 
-        /* 2. Blinking Terminal Underscore */
         @keyframes cursorBlink {
           0%, 49% { opacity: 1; }
           50%, 100% { opacity: 0; }
@@ -240,24 +240,23 @@ export function KineticMotionAndAudio() {
           animation: cursorBlink 0.85s steps(1) infinite;
         }
 
-        /* 3. Smooth hardware-accelerated transitions for scroll-driven cards & icons */
-        #main .card,
-        #main .board article {
+        main .card,
+        main article {
           will-change: transform, opacity;
           transition: box-shadow 0.25s ease;
         }
-        #main .card:hover,
-        #main .board article:hover {
+        main .card:hover,
+        main article:hover {
           box-shadow: 0 8px 0 currentColor !important;
         }
-        #main .sectionhead h2 svg,
-        #main .card svg {
+        main .sectionhead h2 svg,
+        main .card svg,
+        main article svg {
           transition: transform 0.12s ease-out;
           transform-origin: center;
         }
 
-        /* 4. 4-Colour Scroll-Drawn Ribbon Under Every Section Header */
-        #main .sectionhead {
+        main .sectionhead {
           position: relative;
           padding-bottom: 0.65rem;
           flex-wrap: wrap;
@@ -280,7 +279,6 @@ export function KineticMotionAndAudio() {
           transition: width 0.1s ease-out;
         }
 
-        /* 5. Status Bar 4-Colour Bits Sequential Bounce */
         @keyframes bitBounce {
           0%, 100% { transform: scaleY(1); }
           50% { transform: scaleY(1.75); }
@@ -294,7 +292,6 @@ export function KineticMotionAndAudio() {
         .statusbar .colorbits b:nth-child(3) { animation-delay: 0.36s; }
         .statusbar .colorbits b:nth-child(4) { animation-delay: 0.54s; }
 
-        /* 6. Floating Ambient Pixel Shapes */
         @keyframes orbitSpin {
           0% { transform: translateY(0px) rotate(0deg) scale(1); }
           50% { transform: translateY(-22px) rotate(180deg) scale(1.2); }
