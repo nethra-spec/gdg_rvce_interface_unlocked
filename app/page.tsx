@@ -1,5 +1,7 @@
+import { KineticMotionAndAudio } from "@/components/KineticMotionAndAudio";
 import { PixelDinoRunner } from "@/components/PixelDinoRunner";
 import { InteractiveComputerStage } from "@/components/InteractiveComputerStage";
+import { InteractiveBoardWrapper } from "@/components/InteractiveBoardWrapper";
 import { AnimatedRecapWindow } from "@/components/AnimatedRecapWindow";
 import { ScrollInteractiveSections } from "@/components/ScrollInteractiveSections";
 import Link from "next/link";
@@ -35,6 +37,9 @@ const retroWindow: React.CSSProperties = {
 export default function Home() {
   return (
     <main id="main">
+      {/* Global Continuous Motion + Procedural Boss-Entrance Chiptune Theme */}
+      <KineticMotionAndAudio />
+
       {/* Interactive Pixel Dino Runner + Drifting Sparkle Clouds */}
       <PixelDinoRunner />
 
@@ -93,7 +98,9 @@ export default function Home() {
           <h2><LayoutGrid size={23} /> Community Board</h2>
           <span className="filetag">/home/highlights</span>
         </div>
-        <Highlights />
+        <InteractiveBoardWrapper>
+          <Highlights />
+        </InteractiveBoardWrapper>
       </section>
 
       {/* 3. WHAT WE RUN (2x2 RETRO OS WINDOW GRID) */}
