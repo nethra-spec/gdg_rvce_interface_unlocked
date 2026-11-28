@@ -1,3 +1,4 @@
+import { KineticMotionAndAudio } from "@/components/KineticMotionAndAudio";
 import { ScrollParallaxBg } from "@/components/ScrollParallaxBg";
 import { RetroBootSplash } from "@/components/RetroBootSplash";
 import type { Metadata, Viewport } from "next";
@@ -36,6 +37,7 @@ export default function RootLayout({
             Skip to content
           </a>
           <Header />
+          <KineticMotionAndAudio/>
           {children}
         </div>
       </body>
