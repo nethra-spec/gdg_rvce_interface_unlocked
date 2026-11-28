@@ -1,7 +1,6 @@
 import { KineticMotionAndAudio } from "@/components/KineticMotionAndAudio";
 import { PixelDinoRunner } from "@/components/PixelDinoRunner";
 import { InteractiveComputerStage } from "@/components/InteractiveComputerStage";
-import { InteractiveBoardWrapper } from "@/components/InteractiveBoardWrapper";
 import { AnimatedRecapWindow } from "@/components/AnimatedRecapWindow";
 import { ScrollInteractiveSections } from "@/components/ScrollInteractiveSections";
 import Link from "next/link";
@@ -98,9 +97,7 @@ export default function Home() {
           <h2><LayoutGrid size={23} /> Community Board</h2>
           <span className="filetag">/home/highlights</span>
         </div>
-        <InteractiveBoardWrapper>
-          <Highlights />
-        </InteractiveBoardWrapper>
+        <Highlights />
       </section>
 
       {/* 3. WHAT WE RUN (2x2 RETRO OS WINDOW GRID) */}
