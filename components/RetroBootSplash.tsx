@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 export function RetroBootSplash() {
   const [visible, setVisible] = useState(false);
   const [fading, setFading] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  useEffect(() => {
+  const runBootSequence = useCallback(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
     const alreadyBooted = sessionStorage.getItem("gdg_rvce_booted");
     if (alreadyBooted) return;
 
-    setVisible(true);
     sessionStorage.setItem("gdg_rvce_booted", "1");
+    setVisible(true);
+    setFading(false);
+    setProgress(0);
 
     const step1 = setTimeout(() => setProgress(38), 180);
     const step2 = setTimeout(() => setProgress(76), 520);
@@ -32,6 +34,27 @@ export function RetroBootSplash() {
     };
   }, []);
 
+  useEffect(() => {
+    // 1. Trigger immediately when the user finishes the quiz and clicks "Go to Website"
+    const handleQuizFinished = () => {
+      runBootSequence();
+    };
+    window.addEventListener("gdg:quiz-completed", handleQuizFinished);
+
+    // 2. Fallback: if no quiz modal opens within 350ms on initial load, boot normally
+    const fallbackTimer = window.setTimeout(() => {
+      const quizIsOpen = sessionStorage.getItem("gdg_quiz_active") === "true";
+      if (!quizIsOpen) {
+        runBootSequence();
+      }
+    }, 350);
+
+    return () => {
+      window.removeEventListener("gdg:quiz-completed", handleQuizFinished);
+      clearTimeout(fallbackTimer);
+    };
+  }, [runBootSequence]);
+
   if (!visible) return null;
 
   const mono: React.CSSProperties = {
@@ -43,7 +66,7 @@ export function RetroBootSplash() {
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 9999,
+        zIndex: 99999,
         background: "#111318",
         color: "#F8F9FA",
         display: "flex",
