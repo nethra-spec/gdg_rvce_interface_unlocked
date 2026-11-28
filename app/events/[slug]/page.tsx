@@ -1,0 +1,9 @@
+import {events} from '@/lib/events'
+import Link from 'next/link'
+import {notFound} from 'next/navigation'
+import {ArrowLeft,CalendarDays,Clock,MapPin,Terminal} from 'lucide-react'
+import {Bar} from '@/components/highlights'
+import Register from '@/components/register'
+import Mascot from '@/components/mascot'
+export function generateStaticParams(){return events.map(({slug})=>({slug}))}
+export default async function Detail({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const e=events.find(e=>e.slug===slug);if(!e)notFound();const recap=e.slug==='git-set-go';return <main id="main" className="wrap inner"><Link className="back" href="/events"><ArrowLeft size={15}/> All events</Link><span className="eyebrow"><i/>{recap?'EVENT RECAP':e.category.toUpperCase()}</span><h1>{e.title}</h1><p className="intro">{e.desc}</p><div className="detail"><article className="window"><Bar label={recap?'Session notes':'Session plan'} color="green"><Terminal size={16}/></Bar><div className="cardbody"><h2>{recap?'What we learned':'Inside the session'}</h2><p>{recap?'Students worked in pairs on a shared repository, reviewing small changes and practicing how to recover from conflicting edits.':`Join ${e.speaker} for a guided ${e.category==='Tech Talks'?'discussion':'working session'} with time to experiment and ask questions. Bring your laptop; beginners are welcome.`}</p><h3>{recap?'Key takeaways':'Agenda'}</h3><ol>{e.agenda.map(a=><li key={a}>{a}</li>)}</ol><p><b>Session lead:</b> {e.speaker}</p></div></article><aside className="window"><Bar label="Event info" color="blue"><CalendarDays size={16}/></Bar><div className="cardbody infolist"><p><CalendarDays/>{e.date}</p><p><Clock/>{e.time}</p><p><MapPin/>{e.venue}</p><small>{e.format}</small><span className="deadline">Register by: {e.deadline}</span>{recap?<b>Session completed</b>:<Register title={e.title}/>}<Mascot/></div></aside></div></main>}

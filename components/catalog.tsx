@@ -1,0 +1,8 @@
+'use client'
+import {useState} from 'react'
+import Link from 'next/link'
+import {Search,CalendarDays,ArrowUpRight} from 'lucide-react'
+import {events,categories} from '@/lib/events'
+import {Recommended} from './session'
+import {Bar} from './highlights'
+export default function Catalog({initial}:{initial:string}){const [query,setQuery]=useState(initial),[filter,setFilter]=useState('All');const rows=events.filter(e=>(filter==='All'||e.category===filter)&&[e.title,e.category,e.desc,e.format].join(' ').toLowerCase().includes(query.trim().toLowerCase()));return <><label className="searchbox"><Search size={18}/><input aria-label="Search events" placeholder="Search the event directory..." value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="filters">{categories.map(c=><button key={c} aria-pressed={c===filter} className={c===filter?'active':''} onClick={()=>setFilter(c)}>{c}</button>)}</div><div className="catalog">{rows.map(e=><Link href={'/events/'+e.slug} key={e.slug} className="window featurelink"><Bar color={['','green','yellow','red','blue'][categories.indexOf(e.category)]} label={e.category}><CalendarDays size={15}/></Bar><div className="cardbody"><Recommended slug={e.slug}/><small>{e.date} · {e.format}</small><h3>{e.title}</h3><p>{e.desc}</p><span className="deadline">Register by: {e.deadline}</span><b className="textlink">{e.slug==='git-set-go'?'Read recap':'View event'} <ArrowUpRight size={14}/></b></div></Link>)}</div>{!rows.length&&<div className="empty"><h2>No matching events</h2><p>Try another search or category.</p><button className="btn" onClick={()=>{setQuery('');setFilter('All')}}>Clear filters</button></div>}</>}
