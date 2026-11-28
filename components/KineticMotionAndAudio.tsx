@@ -1,129 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Volume2, VolumeX, Sparkles } from "lucide-react";
 
 export function KineticMotionAndAudio() {
   const pathname = usePathname();
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const timerRef = useRef<number | null>(null);
-  const stepRef = useRef(0);
-
-  const playStep = useCallback((ctx: AudioContext, step: number) => {
-    const now = ctx.currentTime;
-
-    const drumPattern = [1, 0, 0, 0.7, 1, 0, 0.85, 0, 1, 0, 0, 0.7, 1, 0, 0.9, 0.6];
-    const drumVel = drumPattern[step % 16];
-    if (drumVel > 0) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(115, now);
-      osc.frequency.exponentialRampToValueAtTime(34, now + 0.22);
-
-      gain.gain.setValueAtTime(0.28 * drumVel, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.26);
-    }
-
-    const melody: (number | null)[] = [
-      293.66, null, 293.66, 349.23,
-      392.00, null, 440.00, 392.00,
-      349.23, null, 293.66, 261.63,
-      293.66, 440.00, 392.00, 349.23,
-      293.66, null, 440.00, null,
-      523.25, 440.00, 392.00, 349.23,
-      392.00, null, 440.00, 523.25,
-      587.33, null, 440.00, null,
-    ];
-
-    const freq = melody[step % melody.length];
-    if (freq) {
-      const lead = ctx.createOscillator();
-      const sub = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      lead.type = "sawtooth";
-      sub.type = "square";
-      lead.frequency.setValueAtTime(freq, now);
-      sub.frequency.setValueAtTime(freq * 0.5, now);
-      lead.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.08);
-
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(1650, now);
-      filter.frequency.exponentialRampToValueAtTime(420, now + 0.24);
-
-      gain.gain.setValueAtTime(0.11, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-
-      lead.connect(filter);
-      sub.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-
-      lead.start(now);
-      sub.start(now);
-      lead.stop(now + 0.27);
-      sub.stop(now + 0.27);
-    }
-  }, []);
-
-  const startSynth = useCallback(() => {
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
-      if (audioCtxRef.current.state === "suspended") {
-        audioCtxRef.current.resume();
-      }
-      if (timerRef.current) window.clearInterval(timerRef.current);
-
-      setIsPlaying(true);
-      timerRef.current = window.setInterval(() => {
-        if (audioCtxRef.current) {
-          playStep(audioCtxRef.current, stepRef.current);
-          stepRef.current += 1;
-        }
-      }, 115);
-    } catch {
-      // Ignore if blocked
-    }
-  }, [playStep]);
-
-  const stopSynth = useCallback(() => {
-    if (timerRef.current) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    setIsPlaying(false);
-  }, []);
-
-  useEffect(() => {
-    const unlockAudio = () => {
-      if (!hasInteracted) {
-        setHasInteracted(true);
-        startSynth();
-      }
-    };
-    window.addEventListener("pointerdown", unlockAudio, { once: true });
-    window.addEventListener("keydown", unlockAudio, { once: true });
-    return () => {
-      window.removeEventListener("pointerdown", unlockAudio);
-      window.removeEventListener("keydown", unlockAudio);
-      if (timerRef.current) window.clearInterval(timerRef.current);
-    };
-  }, [hasInteracted, startSynth]);
 
   // REAL-TIME SCROLL-DRIVEN ENGINE ACROSS ALL PAGES (/, /events, /team)
   useEffect(() => {
@@ -166,7 +47,6 @@ export function KineticMotionAndAudio() {
 
       cards.forEach((card, idx) => {
         if (card.closest("[data-roadmap-timeline]")) return;
-        // Avoid double-transforming nested card wrappers
         if (card.parentElement?.closest("main .card, main article")) return;
 
         const rect = card.getBoundingClientRect();
@@ -209,10 +89,6 @@ export function KineticMotionAndAudio() {
       window.removeEventListener("resize", updateScrollKinematics);
     };
   }, [pathname]);
-
-  const mono: React.CSSProperties = {
-    fontFamily: "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-  };
 
   return (
     <>
@@ -364,41 +240,6 @@ export function KineticMotionAndAudio() {
           ✦
         </div>
       </div>
-
-      {/* FLOATING BOSS-ENTRANCE CHIPTUNE SYNTH CONTROLLER */}
-      <button
-        type="button"
-        onClick={() => {
-          setHasInteracted(true);
-          if (isPlaying) stopSynth();
-          else startSynth();
-        }}
-        aria-label={isPlaying ? "Mute entrance synth theme" : "Play entrance synth theme"}
-        style={{
-          ...mono,
-          position: "fixed",
-          bottom: "1.15rem",
-          right: "1.15rem",
-          zIndex: 60,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "0.45rem",
-          padding: "0.5rem 0.95rem",
-          borderRadius: "999px",
-          border: "2px solid currentColor",
-          boxShadow: "0 3px 0 currentColor",
-          background: isPlaying ? "#34A853" : "var(--background)",
-          color: isPlaying ? "#ffffff" : "inherit",
-          fontSize: "0.73rem",
-          fontWeight: 700,
-          cursor: "pointer",
-          transition: "transform 0.2s ease, background 0.2s ease",
-        }}
-      >
-        {isPlaying ? <Volume2 size={15} /> : <VolumeX size={15} />}
-        <span>{isPlaying ? "BOSS_THEME.MID // ON" : "PLAY ENTRANCE THEME"}</span>
-        {isPlaying && <Sparkles size={13} />}
-      </button>
     </>
   );
 }
