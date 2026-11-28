@@ -1,9 +1,8 @@
 import { PixelDinoRunner } from "@/components/PixelDinoRunner";
+import { InteractiveComputerStage } from "@/components/InteractiveComputerStage";
 import { AnimatedRecapWindow } from "@/components/AnimatedRecapWindow";
 import { ScrollInteractiveSections } from "@/components/ScrollInteractiveSections";
 import Link from "next/link";
-import Image from "next/image";
-import Artwork from "@/components/artwork";
 import {
   ArrowRight,
   CalendarDays,
@@ -36,7 +35,7 @@ const retroWindow: React.CSSProperties = {
 export default function Home() {
   return (
     <main id="main">
-      {/* Interactive Pixel Dino Runner */}
+      {/* Interactive Pixel Dino Runner + Drifting Sparkle Clouds */}
       <PixelDinoRunner />
 
       {/* 1. HERO SECTION */}
@@ -74,18 +73,8 @@ export default function Home() {
             </div>
           </section>
 
-          <figure className="machine">
-            <Artwork label="campus-computer.png">
-              <Image
-                src="/campus-computer.png"
-                width={700}
-                height={467}
-                alt="Pixel-art desktop computer with a blue code screen, keyboard, and mouse"
-                priority
-              />
-            </Artwork>
-            <figcaption><Terminal size={13} /> hello_world.exe <i /></figcaption>
-          </figure>
+          {/* Interactive 3D-Tilting & Sparkle-Bursting Pixel Computer */}
+          <InteractiveComputerStage />
         </div>
       </div>
 
@@ -98,7 +87,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 2. COMMUNITY BOARD (EXISTING EVENTS, RECAP & SOCIALS) */}
+      {/* 2. COMMUNITY BOARD */}
       <section className="wrap board">
         <div className="sectionhead">
           <h2><LayoutGrid size={23} /> Community Board</h2>
