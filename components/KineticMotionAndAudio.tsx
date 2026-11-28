@@ -1,245 +1,295 @@
 "use client";
 
-import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Play, Pause, SkipForward, Radio, Volume2 } from "lucide-react";
 
-export function KineticMotionAndAudio() {
-  const pathname = usePathname();
+const TECH_MOOD_TRACKS = [
+  {
+    id: "boss",
+    code: "CH 01 // BOSS ENTRANCE",
+    title: "Jade Spirit Arrival",
+    bpm: 115, // ms per 16th note (~130 BPM)
+    color: "#34A853",
+    melody: [
+      293.66, null, 293.66, 349.23,
+      392.00, null, 440.00, 392.00,
+      349.23, null, 293.66, 261.63,
+      293.66, 440.00, 392.00, 349.23,
+      293.66, null, 440.00, null,
+      523.25, 440.00, 392.00, 349.23,
+      392.00, null, 440.00, 523.25,
+      587.33, null, 440.00, null,
+    ],
+    drums: [1, 0, 0, 0.7, 1, 0, 0.85, 0, 1, 0, 0, 0.7, 1, 0, 0.9, 0.6],
+  },
+  {
+    id: "lofi",
+    code: "CH 02 // LATE NIGHT BUILD",
+    title: "Silicon Chiptune Drift",
+    bpm: 145,
+    color: "#4285F4",
+    melody: [
+      329.63, null, 392.00, null,
+      493.88, null, 392.00, null,
+      293.66, null, 349.23, null,
+      440.00, null, 349.23, null,
+    ],
+    drums: [0.8, 0, 0, 0, 0.6, 0, 0.5, 0, 0.8, 0, 0, 0, 0.6, 0, 0, 0],
+  },
+  {
+    id: "sprint",
+    code: "CH 03 // HACKATHON SPRINT",
+    title: "Overclocked 8-Bit",
+    bpm: 105,
+    color: "#EA4335",
+    melody: [
+      440.00, 523.25, 659.25, 523.25,
+      587.33, 659.25, 783.99, 659.25,
+      523.25, 587.33, 659.25, 440.00,
+      392.00, 440.00, 523.25, null,
+    ],
+    drums: [1, 0, 0.6, 0, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0, 1, 0.7, 0.8, 0.8],
+  },
+];
 
-  // REAL-TIME SCROLL-DRIVEN ENGINE ACROSS ALL PAGES (/, /events, /team)
+export function TechMoodPlayer() {
+  const [trackIdx, setTrackIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true); // Starts active on page load
+  const [stepVisual, setStepVisual] = useState(0);
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const stepRef = useRef(0);
+  const userPausedRef = useRef(false);
+
+  const currentTrack = TECH_MOOD_TRACKS[trackIdx];
+
+  const triggerStepSound = useCallback(
+    (ctx: AudioContext, step: number, track: (typeof TECH_MOOD_TRACKS)[number]) => {
+      if (ctx.state !== "running") return;
+      const now = ctx.currentTime;
+
+      // Percussion / War-Drum Stomp
+      const drumVel = track.drums[step % track.drums.length];
+      if (drumVel > 0) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.22);
+
+        gain.gain.setValueAtTime(0.26 * drumVel, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+
+      // Plucked Lead Synth
+      const freq = track.melody[step % track.melody.length];
+      if (freq) {
+        const lead = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        lead.type = "sawtooth";
+        sub.type = "square";
+        lead.frequency.setValueAtTime(freq, now);
+        sub.frequency.setValueAtTime(freq * 0.5, now);
+        lead.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.08);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1650, now);
+        filter.frequency.exponentialRampToValueAtTime(420, now + 0.24);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+        lead.connect(filter);
+        sub.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        lead.start(now);
+        sub.start(now);
+        lead.stop(now + 0.27);
+        sub.stop(now + 0.27);
+      }
+    },
+    []
+  );
+
+  // Initialize AudioContext immediately on mount + unlock cleanly on first gesture if browser suspends autoplay
   useEffect(() => {
-    const injectRibbons = () => {
-      document.querySelectorAll("main .sectionhead").forEach((h) => {
-        if (!h.querySelector(".scroll-ribbon-track")) {
-          const track = document.createElement("div");
-          track.className = "scroll-ribbon-track";
-          const fill = document.createElement("div");
-          fill.className = "scroll-ribbon-fill";
-          track.appendChild(fill);
-          h.appendChild(track);
-        }
-      });
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+
+    if (!audioCtxRef.current && AudioCtx) {
+      audioCtxRef.current = new AudioCtx();
+    }
+
+    const tryResume = () => {
+      if (!userPausedRef.current && audioCtxRef.current && audioCtxRef.current.state === "suspended") {
+        audioCtxRef.current.resume().catch(() => {});
+      }
     };
 
-    injectRibbons();
-
-    const updateScrollKinematics = () => {
-      const vh = window.innerHeight;
-      const scrollY = window.scrollY;
-
-      // 1. Animate every section header icon + horizontal 4-colour progress ribbon
-      document.querySelectorAll<HTMLElement>("main .sectionhead").forEach((head) => {
-        const rect = head.getBoundingClientRect();
-        const progress = Math.max(0, Math.min(1, (vh * 0.88 - rect.top) / (vh * 0.55)));
-        const fill = head.querySelector<HTMLElement>(".scroll-ribbon-fill");
-        if (fill) fill.style.width = `${progress * 100}%`;
-
-        const icon = head.querySelector<SVGElement>("h2 svg");
-        if (icon) {
-          icon.style.transform = `rotate(${(1 - progress) * -140}deg) scale(${0.7 + progress * 0.35})`;
-        }
-      });
-
-      // 2. Animate EVERY card, event tile, and team member card across ALL pages
-      const cards = document.querySelectorAll<HTMLElement>(
-        "main .card, main article, main [class*='card'], main [class*='member'], main [class*='event']"
-      );
-
-      cards.forEach((card, idx) => {
-        if (card.closest("[data-roadmap-timeline]")) return;
-        if (card.parentElement?.closest("main .card, main article")) return;
-
-        const rect = card.getBoundingClientRect();
-        if (rect.height < 40) return;
-
-        const raw = (vh * 0.94 - rect.top) / (vh * 0.45);
-        const p = Math.max(0, Math.min(1, raw));
-        const eased = 1 - Math.pow(1 - p, 3);
-
-        const dir = idx % 2 === 0 ? -1 : 1;
-        const slideX = (1 - eased) * 42 * dir;
-        const slideY = (1 - eased) * 26;
-        const rot = (1 - eased) * 4 * dir;
-        const scale = 0.91 + eased * 0.09;
-        const waveY = eased > 0.95 ? Math.sin(scrollY * 0.008 + idx * 1.1) * 4.5 : 0;
-
-        card.style.opacity = `${0.25 + eased * 0.75}`;
-        card.style.transform = `translate3d(${slideX}px, ${slideY + waveY}px, 0) rotate(${rot}deg) scale(${scale})`;
-
-        const cardIcon = card.querySelector<SVGElement>("svg");
-        if (cardIcon) {
-          cardIcon.style.transform = `rotate(${(1 - eased) * -90 + waveY * 2.5}deg) scale(${0.85 + eased * 0.2})`;
-        }
-      });
-    };
-
-    const rafId = requestAnimationFrame(updateScrollKinematics);
-    const timeoutId = window.setTimeout(() => {
-      injectRibbons();
-      updateScrollKinematics();
-    }, 150);
-
-    window.addEventListener("scroll", updateScrollKinematics, { passive: true });
-    window.addEventListener("resize", updateScrollKinematics, { passive: true });
+    tryResume();
+    window.addEventListener("pointerdown", tryResume);
+    window.addEventListener("keydown", tryResume);
+    window.addEventListener("touchstart", tryResume);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      clearTimeout(timeoutId);
-      window.removeEventListener("scroll", updateScrollKinematics);
-      window.removeEventListener("resize", updateScrollKinematics);
+      window.removeEventListener("pointerdown", tryResume);
+      window.removeEventListener("keydown", tryResume);
+      window.removeEventListener("touchstart", tryResume);
     };
-  }, [pathname]);
+  }, []);
+
+  // Sequencer loop
+  useEffect(() => {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (!isPlaying) return;
+
+    timerRef.current = window.setInterval(() => {
+      const s = stepRef.current;
+      setStepVisual(s % 8);
+      if (audioCtxRef.current) {
+        triggerStepSound(audioCtxRef.current, s, currentTrack);
+      }
+      stepRef.current += 1;
+    }, currentTrack.bpm);
+
+    return () => {
+      if (timerRef.current) window.clearInterval(timerRef.current);
+    };
+  }, [isPlaying, currentTrack, triggerStepSound]);
+
+  const togglePlay = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!audioCtxRef.current) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      audioCtxRef.current = new AudioCtx();
+    }
+    if (audioCtxRef.current.state === "suspended") {
+      audioCtxRef.current.resume();
+    }
+
+    setIsPlaying((prev) => {
+      const next = !prev;
+      userPausedRef.current = !next;
+      return next;
+    });
+  };
+
+  const nextTrack = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
+      audioCtxRef.current.resume();
+    }
+    userPausedRef.current = false;
+    stepRef.current = 0;
+    setTrackIdx((i) => (i + 1) % TECH_MOOD_TRACKS.length);
+    setIsPlaying(true);
+  };
+
+  const mono: React.CSSProperties = {
+    fontFamily: "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  };
 
   return (
-    <>
-      <style>{`
-        @keyframes rvceLetterWave {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          25% { transform: translateY(-8px) rotate(-4deg); }
-          50% { transform: translateY(0px) rotate(0deg); }
-          75% { transform: translateY(-4px) rotate(3deg); }
-        }
-        .hero h1 .letters em {
-          display: inline-block;
-          animation: rvceLetterWave 2.4s ease-in-out infinite;
-        }
-        .hero h1 .letters em:nth-child(1) { animation-delay: 0s; }
-        .hero h1 .letters em:nth-child(2) { animation-delay: 0.16s; }
-        .hero h1 .letters em:nth-child(3) { animation-delay: 0.32s; }
-        .hero h1 .letters em:nth-child(4) { animation-delay: 0.48s; }
+    <div
+      className="card"
+      style={{
+        borderRadius: "16px",
+        border: "2px solid currentColor",
+        boxShadow: "0 4px 0 currentColor",
+        padding: "1.15rem 1.25rem",
+        background: "var(--background)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.55rem" }}>
+        <span style={{ ...mono, fontSize: "0.7rem", fontWeight: 700, color: currentTrack.color, display: "inline-flex", alignItems: "center", gap: "5px" }}>
+          <Radio size={13} /> TECH MOOD // {currentTrack.code}
+        </span>
+        <Volume2 size={15} color={currentTrack.color} />
+      </div>
 
-        @keyframes cursorBlink {
-          0%, 49% { opacity: 1; }
-          50%, 100% { opacity: 0; }
-        }
-        .hero h1 .underscore {
-          animation: cursorBlink 0.85s steps(1) infinite;
-        }
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: "1.05rem" }}>{currentTrack.title}</div>
+          {/* Live Equalizer Bars */}
+          <div style={{ display: "flex", alignItems: "flex-end", gap: "3px", height: "16px", marginTop: "0.45rem" }}>
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((bar) => {
+              const activeH = isPlaying ? 6 + ((stepVisual + bar * 3) % 5) * 2.5 : 4;
+              return (
+                <span
+                  key={bar}
+                  style={{
+                    width: "4px",
+                    height: `${activeH}px`,
+                    borderRadius: "2px",
+                    background: currentTrack.color,
+                    transition: "height 0.1s ease",
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
 
-        main .card,
-        main article {
-          will-change: transform, opacity;
-          transition: box-shadow 0.25s ease;
-        }
-        main .card:hover,
-        main article:hover {
-          box-shadow: 0 8px 0 currentColor !important;
-        }
-        main .sectionhead h2 svg,
-        main .card svg,
-        main article svg {
-          transition: transform 0.12s ease-out;
-          transform-origin: center;
-        }
+        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isPlaying ? "Pause Tech Mood synth" : "Play Tech Mood synth"}
+            style={{
+              width: "36px",
+              height: "36px",
+              borderRadius: "10px",
+              border: "2px solid currentColor",
+              background: isPlaying ? currentTrack.color : "transparent",
+              color: isPlaying ? "#ffffff" : "inherit",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+          </button>
 
-        main .sectionhead {
-          position: relative;
-          padding-bottom: 0.65rem;
-          flex-wrap: wrap;
-        }
-        .scroll-ribbon-track {
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          height: 3px;
-          border-radius: 999px;
-          background: rgba(128, 128, 128, 0.2);
-          overflow: hidden;
-        }
-        .scroll-ribbon-fill {
-          height: 100%;
-          width: 0%;
-          border-radius: 999px;
-          background: linear-gradient(90deg, #4285F4 0%, #EA4335 35%, #FBBC04 70%, #34A853 100%);
-          transition: width 0.1s ease-out;
-        }
-
-        @keyframes bitBounce {
-          0%, 100% { transform: scaleY(1); }
-          50% { transform: scaleY(1.75); }
-        }
-        .statusbar .colorbits b {
-          display: inline-block;
-          animation: bitBounce 1.3s ease-in-out infinite;
-        }
-        .statusbar .colorbits b:nth-child(1) { animation-delay: 0s; }
-        .statusbar .colorbits b:nth-child(2) { animation-delay: 0.18s; }
-        .statusbar .colorbits b:nth-child(3) { animation-delay: 0.36s; }
-        .statusbar .colorbits b:nth-child(4) { animation-delay: 0.54s; }
-
-        @keyframes orbitSpin {
-          0% { transform: translateY(0px) rotate(0deg) scale(1); }
-          50% { transform: translateY(-22px) rotate(180deg) scale(1.2); }
-          100% { transform: translateY(0px) rotate(360deg) scale(1); }
-        }
-        .ambient-orbit-shape {
-          animation: orbitSpin 8s linear infinite;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero h1 .letters em,
-          .statusbar .colorbits b,
-          .ambient-orbit-shape {
-            animation: none !important;
-          }
-        }
-      `}</style>
-
-      {/* FLOATING CONTINUOUSLY ANIMATED RETRO SHAPES */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "fixed",
-          inset: 0,
-          pointerEvents: "none",
-          zIndex: 1,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          className="ambient-orbit-shape"
-          style={{
-            position: "absolute",
-            top: "18%",
-            right: "3.2%",
-            width: "15px",
-            height: "15px",
-            border: "2.5px solid #FBBC04",
-            borderRadius: "4px",
-            opacity: 0.65,
-          }}
-        />
-        <div
-          className="ambient-orbit-shape"
-          style={{
-            position: "absolute",
-            top: "44%",
-            left: "2.5%",
-            width: "13px",
-            height: "13px",
-            background: "#4285F4",
-            borderRadius: "50%",
-            opacity: 0.55,
-            animationDuration: "6.5s",
-          }}
-        />
-        <div
-          className="ambient-orbit-shape"
-          style={{
-            position: "absolute",
-            top: "72%",
-            right: "2.5%",
-            fontSize: "18px",
-            color: "#EA4335",
-            fontWeight: 800,
-            opacity: 0.65,
-            animationDuration: "7.5s",
-          }}
-        >
-          ✦
+          <button
+            type="button"
+            onClick={nextTrack}
+            aria-label="Next Tech Mood track"
+            style={{
+              width: "36px",
+              height: "36px",
+              borderRadius: "10px",
+              border: "2px solid currentColor",
+              background: "transparent",
+              color: "inherit",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <SkipForward size={16} />
+          </button>
         </div>
       </div>
-    </>
+    </div>
   );
 }
